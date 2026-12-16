@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>METAR Readout Practice</title>
+<meta name="claude:search" content="Practice tool for reading METAR and SPECI aviation weather reports aloud in FAA air traffic control phraseology. Generates random fictional reports for real airports at four difficulty levels, with a toggleable spoken solution, color-coded groups, per-section drilling and text-to-speech like an ASOS or ATIS broadcast.">
+<style>
+:root{--bg:#f3f5f7;--p:#fff;--ink:#16232b;--mut:#5a6b75;--ln:#cfd8de;--ac:#0b5f8a;--acf:#fff;--id:#6b4fbb;--wind:#0b6fa8;--vis:#0b7a64;--rvr:#9a5a00;--wx:#b02a5b;--sky:#3b7a1c;--temp:#c0392b;--alt:#7a6a00;--rmk:#7a5230;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1a20;--p:#172730;--ink:#e4eef3;--mut:#8aa1ac;--ln:#2a3f4a;--ac:#6cc0ec;--acf:#0f1a20;--id:#b9a6ff;--wind:#6cc0ec;--vis:#5fd6b4;--rvr:#ffb454;--wx:#ff8fb8;--sky:#9fdc6f;--temp:#ff8a7a;--alt:#d8d36a;--rmk:#d6a77a}}
+:root[data-theme="dark"]{--bg:#0f1a20;--p:#172730;--ink:#e4eef3;--mut:#8aa1ac;--ln:#2a3f4a;--ac:#6cc0ec;--acf:#0f1a20;--id:#b9a6ff;--wind:#6cc0ec;--vis:#5fd6b4;--rvr:#ffb454;--wx:#ff8fb8;--sky:#9fdc6f;--temp:#ff8a7a;--alt:#d8d36a;--rmk:#d6a77a}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Segoe UI",system-ui,sans-serif}
+main{max-width:860px;margin:0 auto;padding:24px 16px 48px}
+h1{margin:0 0 4px;font-size:1.7rem}.sub{margin:0 0 20px;color:var(--mut)}
+.card{background:var(--p);border:1px solid var(--ln);border-radius:8px;padding:16px;margin-bottom:14px}
+h2{margin:0 0 8px;font-size:1.25rem}
+.lb,legend{font-weight:600;font-size:.95rem}
+fieldset{border:0;padding:0;margin:12px 0 0}
+.row{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center}
+button{font:inherit;font-weight:600;border-radius:6px;padding:8px 16px;cursor:pointer;border:1px solid var(--ac);background:var(--ac);color:var(--acf)}
+button.ghost{background:transparent;color:var(--ac)}
+button[aria-pressed=true]{background:var(--ac);color:var(--acf)}
+button[aria-pressed=false]{background:transparent;color:var(--ac)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+#ld{margin:8px 0 0;color:var(--mut);font-size:.95rem}
+#sec label,.row label{display:inline-flex;gap:6px;align-items:center;margin-right:10px}
+.mono{font:1.08rem/1.7 ui-monospace,Consolas,monospace;overflow-wrap:anywhere;margin:0 0 14px}
+.sol{margin:12px 0 0;font-size:1.05rem}
+.color .g{border-bottom:2px solid currentColor}
+.color .g-id{color:var(--id)}.color .g-wind{color:var(--wind)}.color .g-vis{color:var(--vis)}.color .g-rvr{color:var(--rvr)}.color .g-wx{color:var(--wx)}.color .g-sky{color:var(--sky)}.color .g-temp{color:var(--temp)}.color .g-alt{color:var(--alt)}.color .g-rmk{color:var(--rmk)}
+</style></head>
+<body><main>
+<h1>METAR readout practice</h1>
+<p class="sub">Generate a report, say it aloud in FAA phraseology, then check yourself.</p>
+<section class="card">
+<div class="row"><span class="lb">Level</span><div id="lv" class="row" role="group" aria-label="Difficulty level"></div></div>
+<p id="ld"></p>
+<fieldset><legend>Or practice individual sections (clears the level)</legend><div id="sec"></div></fieldset>
+</section>
+<section class="card">
+<h2 id="nm"></h2><p id="raw" class="mono"></p>
+<div class="row"><button id="new">New METAR</button><button id="spk" class="ghost">Read aloud</button><label>Speed <input type="range" id="rate" min=".7" max="1.2" step=".1" value=".9"></label></div>
+</section>
+<section class="card">
+<div class="row"><label><input type="checkbox" id="shw"> Show phraseology</label><label id="colw" hidden><input type="checkbox" id="col"> Color-code groups</label></div>
+<p id="sol" class="sol" hidden></p>
+</section>
+</main>
+<script>
+const W=['zero','one','two','three','four','five','six','seven','eight','niner'],R=(a,b)=>a+Math.floor(Math.random()*(b-a+1)),P=a=>a[R(0,a.length-1)],pad=(n,l=2)=>String(n).padStart(l,'0'),dg=s=>[...String(s)].map(c=>W[c]).join(' '),sh=a=>[...a].sort(()=>Math.random()-.5);
+const AP=`KATL:Hartsfield-Jackson Atlanta International Airport;KORD:Chicago O’Hare International Airport;KMDW:Chicago Midway International Airport;KDFW:Dallas-Fort Worth International Airport;KDAL:Dallas Love Field;KDEN:Denver International Airport;KLAX:Los Angeles International Airport;KSFO:San Francisco International Airport;KSJC:San Jose International Airport;KOAK:Oakland International Airport;KSAN:San Diego International Airport;KLAS:Harry Reid International Airport;KPHX:Phoenix Sky Harbor International Airport;KSEA:Seattle-Tacoma International Airport;KPDX:Portland International Airport;KBOS:Boston Logan International Airport;KJFK:John F. Kennedy International Airport;KLGA:LaGuardia Airport;KEWR:Newark Liberty International Airport;KPHL:Philadelphia International Airport;KBWI:Baltimore Washington International Airport;KIAD:Washington Dulles International Airport;KDCA:Ronald Reagan Washington National Airport;KCLT:Charlotte Douglas International Airport;KRDU:Raleigh-Durham International Airport;KMCO:Orlando International Airport;KMIA:Miami International Airport;KTPA:Tampa International Airport;KFLL:Fort Lauderdale-Hollywood International Airport;KEYW:Key West International Airport;KJAX:Jacksonville International Airport;KTLH:Tallahassee International Airport;KPNS:Pensacola International Airport;KMOB:Mobile Regional Airport;KBNA:Nashville International Airport;KMEM:Memphis International Airport;KMSY:Louis Armstrong New Orleans International Airport;KIAH:George Bush Intercontinental Airport;KHOU:William P. Hobby Airport;KAUS:Austin-Bergstrom International Airport;KSAT:San Antonio International Airport;KCRP:Corpus Christi International Airport;KBRO:Brownsville South Padre Island International Airport;KLBB:Lubbock Preston Smith International Airport;KAMA:Rick Husband Amarillo International Airport;KMAF:Midland International Air and Space Port;KELP:El Paso International Airport;KOKC:Oklahoma City Will Rogers World Airport;KTUL:Tulsa International Airport;KICT:Wichita Dwight D. Eisenhower National Airport;KDDC:Dodge City Regional Airport;KMCI:Kansas City International Airport;KSGF:Springfield-Branson National Airport;KSTL:Saint Louis Lambert International Airport;KOMA:Omaha Eppley Airfield;KDSM:Des Moines International Airport;KMSP:Minneapolis-Saint Paul International Airport;KFAR:Hector International Airport;KBIS:Bismarck Municipal Airport;KRAP:Rapid City Regional Airport;KFSD:Joe Foss Field;KMKE:Milwaukee Mitchell International Airport;KDTW:Detroit Metropolitan Wayne County Airport;KCLE:Cleveland Hopkins International Airport;KCMH:John Glenn Columbus International Airport;KCVG:Cincinnati Northern Kentucky International Airport;KIND:Indianapolis International Airport;KSDF:Louisville Muhammad Ali International Airport;KDAY:James M. Cox Dayton International Airport;KTOL:Toledo Express Airport;KPIT:Pittsburgh International Airport;KBUF:Buffalo Niagara International Airport;KSYR:Syracuse Hancock International Airport;KALB:Albany International Airport;KBTV:Burlington International Airport;KPWM:Portland International Jetport;KBGR:Bangor International Airport;KCAR:Caribou Municipal Airport;KMHT:Manchester-Boston Regional Airport;KPVD:T. F. Green International Airport;KBDL:Bradley International Airport;KORF:Norfolk International Airport;KNGU:Chambers Field, Norfolk Naval Station;KRIC:Richmond International Airport;KGSO:Piedmont Triad International Airport;KCHS:Charleston International Airport;KSAV:Savannah Hilton Head International Airport;KBHM:Birmingham-Shuttlesworth International Airport;KJAN:Jackson-Medgar Wiley Evers International Airport;KLIT:Clinton National Airport;KSHV:Shreveport Regional Airport;KPAH:Barkley Regional Airport;KMTH:Florida Keys Marathon International Airport;KOKB:Oceanside Municipal Airport;KSLC:Salt Lake City International Airport;KBOI:Boise Air Terminal;KGEG:Spokane International Airport;KBLI:Bellingham International Airport;KBIL:Billings Logan International Airport;KGTF:Great Falls International Airport;KABQ:Albuquerque International Sunport;KTUS:Tucson International Airport;KCOS:Colorado Springs Airport;KRNO:Reno-Tahoe International Airport;KSMF:Sacramento International Airport;KFAT:Fresno Yosemite International Airport;KPSP:Palm Springs International Airport;KBUR:Hollywood Burbank Airport;KONT:Ontario International Airport;KSNA:John Wayne Airport;KDLN:Dillon Airport;KLXV:Lake County Airport;PANC:Ted Stevens Anchorage International Airport;PAFA:Fairbanks International Airport;PAJN:Juneau International Airport;PAOM:Nome Airport;PABR:Wiley Post-Will Rogers Memorial Airport;PAKN:King Salmon Airport;PADQ:Kodiak Airport;PACD:Cold Bay Airport;PHNL:Daniel K. Inouye International Airport;PHTO:Hilo International Airport;PHOG:Kahului Airport;PHMK:Molokai Airport;PHKO:Kona International Airport;PGUM:Antonio B. Won Pat International Airport;PGUA:Andersen Air Force Base;TJSJ:Luis Muñoz Marín International Airport`.split(';').map(s=>s.split(':'));
+const D={N:'north',NE:'northeast',E:'east',SE:'southeast',S:'south',SW:'southwest',W:'west',NW:'northwest'},DK=Object.keys(D),dn=s=>s.split('-').map(x=>D[x]).join(' through ');
+const hs=h=>{const t=Math.floor(h/10),r=h%10,o=[];if(t)o.push((t>9?dg(t):W[t])+' thousand');if(r)o.push(W[r]+' hundred');return o.join(' ')};
+const rvf=n=>{const t=Math.floor(n/1000),h=Math.floor(n%1000/100),o=[];if(t)o.push(W[t]+' thousand');if(h)o.push(W[h]+' hundred');return o.join(' ')};
+const VM={'10':'one zero','9':'niner','8':'eight','7':'seven','6':'six','5':'five','4':'four','3':'three','2 1/2':'two and one-half','2':'two','1 3/4':'one and three-quarters','1 1/2':'one and one-half','1 1/4':'one and one-quarter','1':'one','3/4':'three-quarters','1/2':'one-half','1/4':'one-quarter','M1/4':'less than one quarter'};
+const VL=['1/4','1/2','3/4','1','1 1/4','1 1/2','2','2 1/2','3'],LOW=['M1/4','1/4','1/2','3/4','1','1 1/4','1 1/2','2'],COV=['FEW','SCT','BKN','OVC'],CN={FEW:'few',SCT:'scattered',BKN:'broken',OVC:'overcast'};
+const WX={'-RA':'light rain',RA:'rain','+RA':'heavy rain','-DZ':'light drizzle',DZ:'drizzle','-SHRA':'light rain showers',SHRA:'rain showers','+SHRA':'heavy rain showers',BR:'mist',FG:'fog',BCFG:'patchy fog',VCFG:'fog in the vicinity',HZ:'haze','-SN':'light snow',SN:'snow','+SN':'heavy snow',BLSN:'blowing snow','-SHSN':'light snow showers',SHSN:'snow showers','-FZRA':'light freezing rain',FZRA:'freezing rain','-FZRAPL':'light freezing rain, ice pellets',TS:'thunderstorm','-TSRA':'thunderstorm, light rain',TSRA:'thunderstorm, rain','+TSRA':'thunderstorm, heavy rain',TSRAGR:'thunderstorm, rain, hail','+TSRAGR':'thunderstorm, heavy rain, hail',VCTS:'thunderstorm in the vicinity',SQ:'squalls',FC:'funnel cloud','+FC':'tornado'};
+Object.assign(WX,{BLDU:'blowing dust',DU:'widespread dust',FU:'smoke'});const PRM={RA:'rain',DZ:'drizzle',SHRA:'rain showers',SN:'snow',SHSN:'snow showers',FZRA:'freezing rain'};
+const LT={CG:'cloud-to-ground',IC:'in-cloud',CC:'cloud-to-cloud',CA:'cloud-to-air'},CT={CB:'cumulonimbus',CBMAM:'cumulonimbus mammatus',TCU:'towering cumulus',ACC:'altocumulus castellanus',ACSL:'altocumulus standing lenticular','ROTOR CLD':'rotor cloud',CCSL:'cirrocumulus standing lenticular'};
+const rnd=h=>Math.min(250,h<50?h:h<100?Math.round(h/5)*5:Math.round(h/10)*10);
+const ls=x=>x=='OHD'?'overhead':x=='ALQDS'?'all quadrants':x.startsWith('DSNT')?'distant '+dn(x.slice(5)):dn(x);
+const tv=n=>(n<0?'minus ':'')+dg(Math.abs(n)),tr=n=>(n<0?'M':'')+pad(Math.abs(n));
+
+function gen(Z){if(Z==6)return wild();const L=[1,2,3,3,4,4][Z-1];
+ const [ic,nm]=P(AP),spec=Z>1&&Math.random()<.5,om=spec?R(15,59):R(51,56),dd=R(1,28),hh=R(0,23);
+ const sc=P(Z<2?['fair']:Z<3?['fair','fair','fair','rain']:Z<4?['fair','rain','fog','snow','vv','obs','low']:Z<5?['fair','rain','fog','snow','ice','ts','vv','obs','low']:['fair','rain','fog','snow','ice','ts','tor','vv','obs','low']);
+ const ts=sc=='ts'||sc=='tor';
+ const mod=Z<2?'':P(['AUTO','','COR']),auto=mod=='AUTO';
+ 
+ let wx=[],v=L<2?P(['10','10','10','9','8']):'10';
+ if(sc=='fair'&&Z>2&&Math.random()<.2){wx=[P(['HZ','BR'])];v=P(['5','6','7'])}
+ if(sc=='rain'){const w=P(Z<3?['-RA','-DZ']:Z<4?['-RA','RA','-DZ','DZ','-SHRA']:['-RA','RA','+RA','-DZ','DZ','-SHRA','SHRA','+SHRA']);wx=[w];v=w[0]=='+'?P(['1','1 1/2','2','3']):w[0]=='-'?P(['4','5','6','7']):P(['2 1/2','3','4','5']);if(L>2&&Math.random()<.4)wx.push('BR')}
+ if(sc=='fog'){const w=P(['FG','FG','BCFG','VCFG']);wx=[w];v=w=='FG'?P(['1/4','1/2','3/4','1','M1/4']):w=='BCFG'?P(['3','5','6']):'10'}
+ if(sc=='snow'){const w=P(['-SN','SN','+SN','-SHSN','SHSN']);wx=[w];v=w[0]=='+'?P(['1/4','1/2','3/4']):w[0]=='-'?P(['3','4','5']):P(['3/4','1','1 1/2','2']);if(L>3&&Math.random()<.3)wx.push('BLSN')}
+ if(sc=='ice'){wx=[P(['-FZRA','FZRA','-FZRAPL'])];v=P(['2','3','4','1 1/2','5']);if(L>3&&Math.random()<.5)wx.push('BR')}
+ if(sc=='ts'){wx=[P(L>3?['TS','-TSRA','TSRA','+TSRA','TSRAGR','+TSRAGR','VCTS']:['TS','-TSRA','TSRA','+TSRA','VCTS'])];v=wx[0]=='VCTS'?'10':P(['3','2','1 1/2','1','2 1/2','5']);if(L>3&&wx[0][0]=='+'&&Math.random()<.4)wx.push('SQ')}
+ if(sc=='tor'){wx=P([['+FC','+TSRAGR'],['FC','+TSRA']]);v=P(['1','1/2','3/4','2'])}
+ if(sc=='vv'){wx=P(Z<4?[['FG'],['SN'],['+SN'],['FU']]:[['FG'],['SN'],['+SN'],['FU'],['BLSN'],['-SN','FG'],['RA','FG']]);v=wx[0]=='FU'?P(['1/2','1']):P(['1/4','1/2','3/4'])}
+ if(sc=='obs'){wx=P([['BCFG'],['FG'],['BR'],['FU'],['HZ'],['BLSN'],['BLDU'],['FG','FU'],['BR','HZ']]);v=P(['1/2','1','2','3','4','5'])}
+ if(sc=='low'){wx=P([['BR'],['-DZ'],['-RA','BR'],['DZ','BR']]);v=P(['1','2','3','4'])}
+ const T=/SN|FZ|PL/.test(wx.join(' '))?-R(1,sc=='ice'?4:12):R(sc=='fair'?-8:ts?16:0,34),Dp=T-(['fog','vv','obs'].includes(sc)?R(0,1):sc=='fair'?R(2,16):R(0,3));
+ // wind
+ let dir=R(1,36)*10,sp=L<2?R(3,14):L<3?R(2,18):sc=='tor'?R(18,32):ts?R(8,24):R(2,20),g=0,vr='',wr,ws;
+ if(Math.random()<(L<2?.1:.05)){sp=0;wr='00000KT';ws='wind calm'}
+ else{
+  if(L>1&&Math.random()<(sc=='tor'?1:ts?.7:Z<3?.15:.25))g=sp+R(6,14);
+  if(Z>2&&sp<=6&&Math.random()<.25){g=0;wr=`VRB${pad(sp)}KT`;ws=`wind variable at ${dg(sp)}`}
+  else{
+   if(Z>3&&sp>6&&Math.random()<.25){const a=R(3,6),f=x=>((x/10+35)%36+1)*10;vr=`${pad(f(dir-a*10),3)}V${pad(f(dir+a*10),3)}`}
+   wr=`${pad(dir,3)}${pad(sp)}${g?'G'+pad(g):''}KT${vr?' '+vr:''}`;
+   ws=`wind ${dg(pad(dir,3))} at ${dg(sp)}`+(g?` gusts ${dg(g)}`:'')+(vr?`, wind variable between ${dg(vr.slice(0,3))} and ${dg(vr.slice(4))}`:'');
+  }
+ }
+ // RVR
+ const rr=[];
+ if(Z>3&&['1','3/4','1/2','1/4','M1/4'].includes(v)&&Math.random()<(Z>4?.9:.6)){
+  const vals=[600,800,1000,1200,1600,1800,2000,2400,3000,3500,4000,5000,5500,6000];
+  for(let i=0,n=Z>4?R(1,2):1;i<n;i++){
+   const rn=pad(R(1,36)),sd=P(['','L','R','C']),rw=rn+sd,rs=dg(+rn)+(sd?' '+{L:'left',R:'right',C:'center'}[sd]:''),k=R(1,10),a=P(vals.slice(0,12)),b=P(vals.filter(x=>x>a));
+   if(k<=5)rr.push([`R${rw}/${pad(a,4)}FT`,`runway ${rs} R-V-R ${rvf(a)}`]);
+   else if(k<=7)rr.push([`R${rw}/${pad(a,4)}V${pad(b,4)}FT`,`runway ${rs} R-V-R variable ${rvf(a)} to ${rvf(b)}`]);
+   else if(k==8)rr.push([`R${rw}/M0600FT`,`runway ${rs} R-V-R less than six hundred`]);
+   else rr.push([`R${rw}/P6000FT`,`runway ${rs} R-V-R more than six thousand`]);
+  }
+ }
+ // sky
+ let sk;
+ if(sc=='vv')sk=[{c:'VV',h:P([0,1,2,3,4,5,6,8,10])}];
+ else if(sc=='obs'||sc=='low'){const c0=P(['FEW','SCT','BKN']);let ci=COV.indexOf(c0),h=R(2,30);sk=[{c:c0,h:0,s:sc=='obs'?1:0,t:''}];for(let i=0,n=R(1,2);i<n&&ci<3;i++){ci=Math.min(3,ci+R(0,2));sk.push({c:COV[ci],h:rnd(h),t:''});h+=R(8,80)}}
+ else if(sc=='fog'&&Z>3&&['1/4','1/2','M1/4'].includes(v))sk=[{c:'VV',h:R(1,4)}];
+ else if(sc=='fair'&&Math.random()<.28)sk=[{c:auto?'CLR':'SKC'}];
+ else{
+  let ci=sc=='fair'?R(0,2):sc=='fog'?3:ts?R(1,3):L<2?R(0,3):R(2,3),h=sc=='fair'?R(30,120):sc=='fog'?R(1,8):sc=='tor'?R(5,15):ts?R(10,40):R(6,35);sk=[];
+  for(let i=0,n=Z<2?1:Z<3?R(1,2):Z<4?R(2,3):R(1,3);i<n;i++){
+   sk.push({c:COV[ci],h:rnd(h),t:''});if(ci==3)break;ci=Math.min(3,ci+R(0,1));h=h+R(8,80);
+  }
+  if(ts&&!auto){const l=sk.find(x=>x.c!='FEW');if(l)l.t='CB'}
+ }
+ const ceil=sk.find(l=>(l.c=='BKN'||l.c=='OVC')&&!l.s);
+ const skR=sk.map(l=>l.c=='CLR'||l.c=='SKC'?l.c:`${l.c}${pad(l.h,3)}${l.t||''}`).join(' ');
+ const skS=(()=>{let first=true,po=false;const o=[];sk.forEach(l=>{const ty=l.t=='CB'?' cumulonimbus':'';
+  if(l.c=='CLR'){o.push('clear below one two thousand');return}if(l.c=='SKC'){o.push('sky clear');return}
+  if(l.c=='VV'){o.push('indefinite ceiling '+(l.h?hs(l.h):'zero'));return}
+  if(l.s){if(!po){o.push('sky partially obscured');po=true}return}
+  const h=l.h?hs(l.h):'less than five zero';
+  if(l.c=='FEW')o.push('few clouds at '+h+ty);else if(l.c=='SCT')o.push(h+' scattered'+ty);else{o.push((first?'ceiling ':'')+h+' '+CN[l.c]+ty);first=false}});
+  return o.join(', ')})();
+ // remarks
+ const m1=()=>pad(R(1,om-1)),pool=[],must=[];
+ const sf=sk.find(l=>l.s);if(sf){const AM={FEW:'one to two-eighths',SCT:'three to four-eighths',BKN:'five to seven-eighths'},NMo={FG:'fog',BR:'mist',FU:'smoke',HZ:'haze',BLSN:'blowing snow',BLDU:'blowing dust',DU:'widespread dust'},ob=wx.map(x=>x=='BCFG'?'FG':x).filter(x=>NMo[x]).slice(0,2);if(ob.length)must.push(()=>[`${ob.join(' ')} ${sf.c}000`,`${ob.map(x=>NMo[x]).join(' and ')} obscuring ${AM[sf.c]} of the sky`])}
+ const fn=()=>{const tor=wx.includes('+FC'),m=m1(),lc=P(['OHD','1SE','2NW','3SW','5E']),mv=P(DK),ls2=lc=='OHD'?'overhead':lc.replace(/^(\d)(\w+)$/,(a,n,d)=>W[n]+' '+D[d]);return[`${tor?'TORNADO':'FUNNEL CLOUD'} B${m} ${lc} MOV ${mv}`,`${tor?'tornado':'funnel cloud'} began at ${dg(m)}, ${ls2}, moving ${D[mv]}`]};
+ if(L>2){
+  if(wx.some(x=>x.includes('FC')))must.push(fn);
+  if(Math.max(sp,g)>=25)pool.push(()=>{const d=pad(R(1,36)*10,3),s=Math.max(sp,g)+R(1,9),m=m1();return[`PK WND ${d}${s}/${m}`,`peak wind ${dg(d)} at ${dg(s)} occurred at ${dg(m)} past the hour`]});
+  pool.push(()=>{const r=Math.random()<.5;return[r?'PRESRR':'PRESFR','pressure '+(r?'rising':'falling')+' rapidly']});
+  if(LOW.includes(v))pool.push(()=>{const x=P(['1/2','3/4','1','1 1/4','1 1/2','2']),k=P(['TWR','SFC']);return[`${k} VIS ${x}`,`${k=='TWR'?'tower':'surface'} visibility ${VM[x]}`]});
+  if(Z>3&&ceil&&ceil.h>0&&ceil.h<30)pool.push(()=>{const lo=Math.max(1,ceil.h-R(1,4)),hi=Math.min(29,ceil.h+R(1,5));return[`CIG ${pad(lo,3)}V${pad(hi,3)}`,`ceiling variable between ${hs(lo)} and ${hs(hi)}`]});
+  if(ts){
+   pool.push(()=>{const d=Math.random()<.3?'OHD':P(DK),mv=P(DK);return[`TS ${d} MOV ${mv}`,`thunderstorm ${d=='OHD'?'overhead':D[d]}, moving ${D[mv]}`]});
+   pool.push(()=>{const b=R(1,Math.max(1,om-8)),e=R(b+3,om-1),z=Math.random()<.5;return[`TSB${pad(b)}${z?'E'+pad(e):''}`,`thunderstorm began at ${dg(pad(b))}${z?`, ended at ${dg(pad(e))}`:''}`]});
+   pool.push(()=>{const f=P(['OCNL','FRQ','CONS']),ty=sh(Object.keys(LT)).slice(0,R(0,3)),lc=P(['OHD','DSNT '+P(DK),'ALQDS',P(DK)]);return[`${f} LTG${ty.join('')} ${lc}`,`${{OCNL:'occasional',FRQ:'frequent',CONS:'continuous'}[f]} lightning${ty.length?', '+ty.map(x=>LT[x]).join(', '):''}, ${ls(lc)}`]});
+  }
+ }
+ if(L>3){
+  if(wx.some(x=>x.includes('GR')))must.push(()=>{const z=P(['1/4','1/2','3/4','1','1 1/2','2']);return['GR '+z,`hailstones ${VM[z].replace('quarters','quarter')} inches in diameter`]});
+  pool.push(()=>{const m=m1(),f=Math.random()<.4;return[`WSHFT ${m}${f?' FROPA':''}`,`wind shifted at ${dg(m)}${f?' due to frontal passage':''}`]});
+  pool.push(()=>{const [a,b]=sh(DK).slice(0,2),x=P(VL.slice(0,6)),y=P(VL.slice(0,6));return[`VIS ${a} ${x} ${b} ${y}`,`visibility ${D[a]} ${VM[x]}, ${D[b]} ${VM[y]}`]});
+  const vi=VL.indexOf(v);if(vi>=0&&vi<8)pool.push(()=>{const hi=VL[Math.min(8,vi+R(1,3))];return[`VIS ${v}V${hi}`,`visibility variable between ${VM[v]} and ${VM[hi]}`]});
+  const pb=(wx[0]||'').replace(/^[-+]/,'');if(PRM[pb])pool.push(()=>{const b=m1();return[`${pb}B${b}`,`${PRM[pb]} began at ${dg(b)}`]});
+  if(!ts)pool.push(()=>{const d=Math.random()<.5?'':P(DK);return['VIRGA'+(d?' '+d:''),'virga'+(d?' '+D[d]:'')]});
+  const vl=sk.filter(l=>l.h&&COV.includes(l.c)&&l.c!='OVC').pop();
+  if(vl)pool.push(()=>{const nx=COV[COV.indexOf(vl.c)+1];return[`${vl.c}${pad(vl.h,3)} V ${nx}`,`${hs(vl.h)} ${CN[vl.c]} variable ${CN[nx]}`]});
+  pool.push(()=>{const t=P(ts?['CB','CBMAM','TCU','ACC']:['ACC','ACSL','ROTOR CLD','CCSL','TCU']),ds=Math.random()<.3,d=P(DK)+(Math.random()<.3?'-'+P(DK):''),mv=(t=='CB'||t=='TCU')&&Math.random()<.5?P(DK):'';return[`${t}${ds?' DSNT':''} ${d}${mv?' MOV '+mv:''}`,`${CT[t]}${ds?' distant':''} ${dn(d)}${mv?', moving '+D[mv]:''}`]});
+  if(sc=='snow')pool.push(()=>{const a=R(1,3),b=Math.min(9,a+R(1,6));return[`SNINCR ${a}/${b}`,`snow increase ${a==1?'one inch':W[a]+' inches'} during the past hour, ${W[b]} inches on the ground`]});
+ }
+ const n=Z<3?0:Z<4?(Math.random()<.5?1:0):Z<5?R(2,3):R(3,6),rm=[...must,...sh(pool).slice(0,Math.max(0,n-must.length))].map(f=>f());
+ // assemble
+ const hm=pad(hh)+pad(om),G=[];
+ G.push({k:'id',raw:`${spec?'SPECI':'METAR'} ${ic} ${pad(dd)}${hm}Z${mod?' '+mod:''}`,say:[nm].concat(mod=='AUTO'?['automated']:mod=='COR'?['corrected']:[],spec?[`special report, ${dg(pad(om))} observation`]:[`(${dg(hm)} observation)`]).join(', ')});
+ G.push({k:'wind',raw:wr,say:ws});
+ G.push({k:'vis',raw:v+'SM',say:'visibility '+VM[v]});
+ if(rr.length)G.push({k:'rvr',raw:rr.map(x=>x[0]).join(' '),say:rr.map(x=>x[1]).join(', ')});
+ if(wx.length){wx=wxo(wx);G.push({k:'wx',raw:wx.join(' '),say:wx.map(x=>WX[x]).join(', ')})}
+ G.push({k:'sky',raw:skR,say:skS});
+ G.push({k:'temp',raw:`${tr(T)}/${tr(Dp)}`,say:`temperature ${tv(T)}, dew point ${tv(Dp)}`});
+ const al=R(sc=='tor'?2940:2960,3040);
+ G.push({k:'alt',raw:'A'+al,say:'altimeter '+dg(al)});
+ if(rm.length)G.push({k:'rmk',raw:'RMK '+rm.map(x=>x[0]).join(' '),say:rm.map(x=>x[1]).join(', ')});
+ const ms=Z<3?[]:Z<5?(Math.random()<(Z<4?.25:.4)?['dew']:[]):sh(['wind','vis','sky','temp','alt']).slice(0,R(1,3));
+ ms.forEach(k=>{const x=G.find(y=>y.k==(k=='dew'?'temp':k));if(k=='dew'||(k=='temp'&&Math.random()<.5)){x.raw=tr(T)+'/';x.say=`temperature ${tv(T)}, dew point missing`}else if(k=='temp'){x.raw='';x.say='temperature missing, dew point missing'}else{x.raw='';x.say=NM[k]+' missing'}});
+ return{ic,nm,g:G};
+}
+
+const NM={wind:'wind',vis:'visibility',sky:'sky condition',alt:'altimeter'};
+const wxo=a=>{const r=x=>/FC/.test(x)?0:/TS/.test(x)?1:/(DZ|RA|SN|SG|IC|PL|GR|GS|UP)/.test(x)?2:/(BR|FG|FU|VA|DU|SA|HZ|PY)/.test(x)?3:4;return[...a].sort((x,y)=>r(x)-r(y))};
+const WR=[['PK WND 27199/44','peak wind two seven zero at one niner niner occurred at four four past the hour'],['CONS LTGICCGCCCA ALQDS','continuous lightning, in-cloud, cloud-to-ground, cloud-to-cloud, cloud-to-air, all quadrants'],['GR 8','hailstones eight inches in diameter'],['WSHFT 31 FROPA','wind shifted at three one due to frontal passage'],['PRESFR','pressure falling rapidly'],['TS OHD MOV E','thunderstorm overhead, moving east'],['CB OHD MOV SW','cumulonimbus overhead, moving southwest'],['CIG 001V250','ceiling variable between one hundred and two five thousand'],['VIS 1/4V10','visibility variable between one-quarter and one zero'],['SNINCR 9/99','snow increase niner inches during the past hour, niner niner inches on the ground'],['VIRGA ALQDS','virga all quadrants']];
+const DIS=['SHARKNADO','GODZILLA','DRAGON','KRAKEN','ASTEROID','LOCUST SWARM','ZOMBIE HORDE','TSUNAMI','EARTHQUAKE','ALIEN MOTHERSHIP','KAIJU','YETI STAMPEDE','FROG RAIN','MOLTEN HAIL','FIRENADO','SANDWORM','BIGFOOT','FLYING PIGS','METEOR SHOWER','BLACK HOLE','TIME RIFT','GIANT MOLE','SOLAR FLARE','HURRICANE OF BEES','PTERODACTYL FLOCK','GIANT SQUID','DEMOGORGON','SKY WHALE','MOTHRA','LAVA FLOW','ICE GIANT','GHOST FLEET','ROBOT UPRISING','KILLER TOMATOES','CONFETTI CLOUD','WORMHOLE','PORTAL TO THE UNDERWORLD','FLOATING ISLAND','CORN MAZE TORNADO','FLYING SAUCER','TITAN','LEVIATHAN','THUNDERBIRD','CLOUD SHAPED LIKE A DUCK','SPACE ELEVATOR','WALKING VOLCANO','SENTIENT FOG','DANCING AURORA'],
+VOL=['MT. DOOM','KRAKATOA','MT. FUJI','MT. ST. HELENS','MT. VESUVIUS','MT. EVEREST','MT. OLYMPUS','MT. RAINIER','MT. KILIMANJARO','MT. DOOM JR.'],
+STF=['CATS AND DOGS','FROGS','TACOS','COINS','PIANOS','FISH','LEMONS','CONFETTI','GLITTER','SPAGHETTI','BOWLING BALLS','RUBBER DUCKS','LAVA','GOLF BALLS','DONUTS'],
+SEN=['ASOS','CEILOMETER','ANEMOMETER','VISIBILITY SENSOR','THERMOMETER','BAROMETER','WINDSOCK','RUNWAY LIGHTS','TOWER COFFEE MAKER','RAIN GAUGE','FOG HORN','WEATHER BALLOON'],
+FLD=['EATEN BY A GOAT','STOLEN BY SEAGULLS','ABDUCTED BY ALIENS','ON FIRE','SPINNING WILDLY','SINGING SHOW TUNES','UNIONIZED','HAUNTED','OPERATING ON VIBES','BURIED IN CONFETTI','NOW SENTIENT','ON STRIKE','TALKING TO ITSELF'],
+SKY=['TURNED GREEN','FELL','CAUGHT FIRE','INSIDE OUT','UPSIDE DOWN','CRACKED','CLOSED FOR MAINTENANCE','CANCELLED','OUT OF ORDER'],
+MISC=['THIS IS FINE','PILOTS ARE ADVISED TO DENY EVERYTHING','DO NOT LOOK DIRECTLY AT THE SKY','TOWER ABANDONED','ALL WEATHER REPORTS ARE LIES','FORECASTER ON VACATION','WEATHER STATION ON FIRE','SEND SNACKS','PLEASE STOP ASKING','CONTROLLER HAS LEFT THE BUILDING','BRING A BIGGER AIRPLANE','NO COMMENT','HAIL THE SIZE OF REGRET','RUN'];
+const lw=x=>x.toLowerCase().replace('asos','A-S-O-S');
+const dis=()=>{const m=pad(R(1,50)),e=pad(R(51,59)),lc=P(['OHD','1SE','2NW','3SW','5E','12N','ALQDS']),mv=P(DK),n=P(DIS),dd=P(DK),
+ l2=lc=='OHD'?'overhead':lc=='ALQDS'?'all quadrants':lc.replace(/^(\d+)(\w+)$/,(a,x,d)=>dg(x)+' '+D[d]);
+ return P([
+ ()=>[`${n} B${m} ${lc} MOV ${mv}`,`${lw(n)} began at ${dg(m)}, ${l2}, moving ${D[mv]}`],
+ ()=>[`${n} ENDED ${m}`,`${lw(n)} ended at ${dg(m)}`],
+ ()=>[`${n} DSNT ${dd}`,`${lw(n)} distant ${D[dd]}`],
+ ()=>{const v=P(VOL),mi=R(2,90),t=pad(R(0,23))+pad(R(0,59)),f=R(20,80);return[`${v} VOLCANO ${mi} MILES ${dd} ERUPTED ${t} LARGE ASH CLOUD EXTENDING TO APRX ${f}000 FEET MOVING ${mv}`,`${v.replace('MT. ','MOUNT ').replace('ST. ','SAINT ').toLowerCase()} volcano, ${dg(mi)} miles ${D[dd]}, erupted at ${dg(t)}, large ash cloud extending to approximately ${dg(f)} thousand feet, moving ${D[mv]}`]},
+ ()=>{const k=R(1,99);return[`${n} APRX ${k}00 FEET TALL ${lc}`,`${lw(n)} approximately ${hs(k)} feet tall, ${l2}`]},
+ ()=>{const f=P(['OCNL','FRQ','CONS']);return[`${f} ${n} ${lc}`,`${{OCNL:'occasional',FRQ:'frequent',CONS:'continuous'}[f]} ${lw(n)}, ${l2}`]},
+ ()=>[`TWR REPORTS ${n} ${lc}`,`tower reports ${lw(n)}, ${l2}`],
+ ()=>{const x=P(SEN),f=P(FLD);return[`${x} ${f}`,`${lw(x)} ${lw(f)}`]},
+ ()=>{const x=P(STF);return[`RAIN OF ${x} B${m} E${e}`,`rain of ${lw(x)} began at ${dg(m)}, ended at ${dg(e)}`]},
+ ()=>{const x=P(SKY);return[`SKY ${x} AT ${m}`,`sky ${lw(x)} at ${dg(m)}`]},
+ ()=>{const k=R(2,59);return[`TIME RUNNING BACKWARDS ${k} MIN`,`time running backwards ${dg(k)} minutes`]},
+ ()=>{const w=P(['EXPECTED','CONFIRMED','OVERDUE','IMMINENT']);return[`${n} ${w} ${lc}`,`${lw(n)} ${lw(w)}, ${l2}`]},
+ ()=>{const x=P(MISC);return[x,lw(x)]},
+ ()=>{const x=P(MISC);return[x,lw(x)]}
+ ])()};
+function wild(){
+ const [ic,nm]=P(AP),spec=Math.random()<.5,mod=P(['AUTO','COR','']),hm=pad(R(0,23))+pad(R(0,59)),G=[];
+ const W2={...WX,VA:'volcanic ash','+DS':'heavy duststorm','+SS':'heavy sandstorm',GS:'snow pellets',IC:'ice crystals',UP:'unknown precipitation',PO:'dust or sand whirls',FU:'smoke'};
+ const dir=R(1,36)*10,s=R(100,250),g=s+R(10,90),d1=pad(R(1,36)*10,3),d2=pad(R(1,36)*10,3);
+ const wx=wxo(sh(['+FC','+TSRAGR','VA','+DS','+SS','FZRA','-FZRAPL','+SN','BLSN','GS','IC','UP','PO','SQ','FU','HZ','BR','FG','+SHRA']).slice(0,R(5,7)));
+ let h=R(0,3),f=1;const sk=COV.map(c=>{h+=R(1,60);return{c,h,t:P(['','CB','TCU'])}});
+ const ssay=sk.map(l=>{const ty=l.t=='CB'?' cumulonimbus':l.t=='TCU'?' towering cumulus':'';if(l.c=='FEW')return'few clouds at '+hs(l.h)+ty;if(l.c=='SCT')return hs(l.h)+' scattered'+ty;const q=(f?'ceiling ':'')+hs(l.h)+' '+CN[l.c]+ty;f=0;return q}).join(', ');
+ const T=R(-60,60),Dp=R(-60,60),al=P([2200,2650,2999,3399,3790]),z=Math.random()<.5,rm=sh([...sh(WR).slice(0,2),...Array.from({length:7},dis)]).slice(0,R(6,8));
+ G.push({k:'id',raw:`${spec?'SPECI':'METAR'} ${ic} ${pad(R(1,31))}${hm}Z${mod?' '+mod:''}`,say:[nm].concat(mod=='AUTO'?['automated']:mod=='COR'?['corrected']:[],spec?[`special report, ${dg(hm.slice(2))} observation`]:[`(${dg(hm)} observation)`]).join(', ')});
+ G.push({k:'wind',raw:`${pad(dir,3)}${s}G${g}KT ${d1}V${d2}`,say:`wind ${dg(pad(dir,3))} at ${dg(s)} gusts ${dg(g)}, wind variable between ${dg(d1)} and ${dg(d2)}`});
+ G.push({k:'vis',raw:(z?'M1/4':'0')+'SM',say:'visibility '+(z?'less than one quarter':'zero')});
+ G.push({k:'rvr',raw:'R36L/M0600FT R18R/P6000FT R09C/0600V6000FT',say:'runway three six left R-V-R less than six hundred, runway one eight right R-V-R more than six thousand, runway niner center R-V-R variable six hundred to six thousand'});
+ G.push({k:'wx',raw:wx.join(' '),say:wx.map(x=>W2[x]).join(', ')});
+ G.push({k:'sky',raw:sk.map(l=>`${l.c}${pad(l.h,3)}${l.t}`).join(' '),say:ssay});
+ G.push({k:'temp',raw:`${tr(T)}/${tr(Dp)}`,say:`temperature ${tv(T)}, dew point ${tv(Dp)}`});
+ G.push({k:'alt',raw:'A'+al,say:'altimeter '+dg(al)});
+ G.push({k:'rmk',raw:'RMK '+rm.map(x=>x[0]).join(' '),say:rm.map(x=>x[1]).join(', ')});
+ sh(['wind','vis','sky','alt']).slice(0,R(0,2)).forEach(k=>{const x=G.find(y=>y.k==k);x.raw='';x.say=NM[k]+' missing'});
+ return{ic,nm,g:G};
+}
+const KEYS=[['id','Report header'],['wind','Wind'],['vis','Visibility'],['rvr','RVR'],['wx','Present weather'],['sky','Sky condition'],['temp','Temp/dew point'],['alt','Altimeter'],['rmk','Remarks']];
+const LN=['Pleasant','Breezy','Gloomy','Stormy','Biblical','Apocalyptic'];
+const LD=['Wind, visibility, a single sky layer, temperature and altimeter. No remarks and nothing to worry about.','Like Pleasant with a few extras: METAR or SPECI, AUTO or COR, the odd gust, a second cloud layer, maybe light rain.','A normal, slightly longer report: several cloud layers, VRB winds, gusts, fog, rain or snow, vertical visibility, zero-height cloud layers, an occasional simple remark, and maybe a missing dew point.','Thunderstorms, variable wind direction, RVR, more remarks and the occasional missing dew point.','Tornadoes, hail, lightning, long remark strings, and any group can go missing.','Physically impossible weather in valid METAR format. Anything goes.'];const LDold=['Wind, visibility, a single sky layer, temperature and altimeter. No remarks and nothing to worry about.','Adds SPECI, AUTO and COR reports, gusts, variable wind, light weather and several cloud layers.','Rain, fog, snow and ice, a few basic remarks, and the occasional missing group.','Thunderstorms, RVR, more remarks and more missing groups.','Tornadoes, hail, lightning and long remark strings. About as bad as it realistically gets.','Physically impossible weather in valid METAR format. Anything goes.'];
+const $=id=>document.getElementById(id);
+let cur,level=1,last=1;const pick=new Set(),on=k=>!pick.size||pick.has(k);
+function sp(x,i){const s=document.createElement('span');s.className='g g-'+x.k;s.title=KEYS.find(k=>k[0]==x.k)[1];s.textContent=i;return s}
+function render(){
+ const vs=cur.g.filter(x=>on(x.k)),shown=$('shw').checked,co=shown&&$('col').checked;
+ $('nm').hidden=!vs.some(x=>x.k=='id');$('nm').textContent=`${cur.nm} (${cur.ic})`;
+ const raw=$('raw'),sol=$('sol');raw.textContent='';sol.textContent='';
+ raw.classList.toggle('color',co);sol.classList.toggle('color',co);
+ $('colw').hidden=!shown;sol.hidden=!shown;
+ const rw=vs.filter(x=>x.raw);
+ if(rw.length)rw.forEach((x,i)=>{if(i)raw.append(' ');raw.append(sp(x,x.raw))});else raw.textContent='(Nothing is coded for this section in this report.)';
+ vs.forEach((x,i)=>{if(i)sol.append(', ');const t=x.say,u=i?t:t[0].toUpperCase()+t.slice(1);sol.append(sp(x,u))});sol.append('.');
+}
+function next(){
+ if('speechSynthesis' in window)speechSynthesis.cancel();
+ $('shw').checked=false;
+ let t=0;do{cur=gen(level||R(1,5))}while(pick.size&&![...pick].every(k=>cur.g.some(x=>x.k==k&&x.raw))&&++t<400);
+ render();
+}
+function mark(){[...$('lv').children].forEach((c,i)=>c.setAttribute('aria-pressed',level==i+1));$('ld').textContent=level?LD[level-1]:'Practicing only the selected sections, at random difficulty.'}
+LN.forEach((nm,i)=>{const n=i+1,b=document.createElement('button');b.textContent=`${n} ${nm}`;b.setAttribute('aria-pressed',n==1);b.onclick=()=>{level=last=n;pick.clear();KEYS.forEach(([k])=>$('s_'+k).checked=false);mark();next()};$('lv').append(b)});
+KEYS.forEach(([k,l])=>{const lb=document.createElement('label'),c=document.createElement('input');c.type='checkbox';c.id='s_'+k;c.onchange=()=>{c.checked?pick.add(k):pick.delete(k);level=pick.size?0:last;mark();next()};lb.append(c,l);$('sec').append(lb)});
+mark();
+$('new').onclick=next;$('shw').onchange=render;$('col').onchange=render;
+const spk=$('spk');
+if(!('speechSynthesis' in window)){spk.disabled=true;spk.textContent='Speech not supported'}
+spk.onclick=()=>{
+ if(speechSynthesis.speaking){speechSynthesis.cancel();return}
+ const u=new SpeechSynthesisUtterance(cur.g.filter(x=>on(x.k)).map(x=>x.say).join(', ').replace(/[()]/g,'').replace(/\bwind\b/gi,'winned'));
+ u.lang='en-US';u.rate=+$('rate').value;const v=speechSynthesis.getVoices().find(x=>/en-US/.test(x.lang));if(v)u.voice=v;
+ u.onend=u.onerror=()=>spk.textContent='Read aloud';spk.textContent='Stop';speechSynthesis.speak(u);
+};
+next();
+</script></body></html>
