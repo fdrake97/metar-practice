@@ -28,6 +28,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--ink);outline-of
 .sol{margin:12px 0 0;font-size:1.05rem}
 .color .g{border-bottom:2px solid currentColor}
 .color .g-id{color:var(--id)}.color .g-wind{color:var(--wind)}.color .g-vis{color:var(--vis)}.color .g-rvr{color:var(--rvr)}.color .g-wx{color:var(--wx)}.color .g-sky{color:var(--sky)}.color .g-temp{color:var(--temp)}.color .g-alt{color:var(--alt)}.color .g-rmk{color:var(--rmk)}
+.sr{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;margin:6px 0}.opt{display:inline-flex;flex-wrap:wrap;gap:6px 12px}.opt label{margin:0}select{font:inherit;padding:2px 6px;border:1px solid var(--ln);border-radius:6px;background:var(--p);color:var(--ink)}
 </style></head>
 <body><main>
 <h1>METAR readout practice</h1>
@@ -221,6 +222,62 @@ function wild(){
  return{ic,nm,g:G};
 }
 const KEYS=[['id','Report header'],['wind','Wind'],['vis','Visibility'],['rvr','RVR'],['wx','Present weather'],['sky','Sky condition'],['temp','Temp/dew point'],['alt','Altimeter'],['rmk','Remarks']];
+Object.assign(VM,{'0':'zero','1/16':'one sixteenth','1/8':'one eighth','3/16':'three-sixteenths','5/16':'five-sixteenths','3/8':'three-eighths','5/8':'five-eighths','7/8':'seven-eighths','1 1/8':'one and one-eighth','1 3/8':'one and three-eighths','1 5/8':'one and five-eighths','1 7/8':'one and seven-eighths','2 1/4':'two and one-quarter','2 3/4':'two and three-quarters'});
+Object.assign(WX,{PL:'ice pellets',VCSH:'showers in the vicinity',GS:'snow pellets',IC:'ice crystals',UP:'unknown precipitation',VA:'volcanic ash'});
+const KO=['id','wind','vis','rvr','wx','sky','temp','alt','rmk'];
+function gHdr(t,m,ic,nm){const spec=t=='SPECI'||(t=='random'&&Math.random()<.5),mod=m=='none'?'':m=='random'?P(['AUTO','COR','']):m,om=spec?R(15,59):R(51,56),hm=pad(R(0,23))+pad(om);
+ return{k:'id',raw:`${spec?'SPECI':'METAR'} ${ic} ${pad(R(1,28))}${hm}Z${mod?' '+mod:''}`,say:[nm].concat(mod=='AUTO'?['automated']:mod=='COR'?['corrected']:[],spec?[`special report, ${dg(pad(om))} observation`]:[`(${dg(hm)} observation)`]).join(', ')}}
+function gWind(o){
+ if(o=='random')o=P(['wind only','gusts','variable']);
+ const dd=x=>pad(((x/10+35)%36+1)*10,3);let dir=R(1,36)*10,sp=R(7,25),g=0,vr='';
+ if(o=='wind only'){const r=Math.random();
+  if(r<.15)return{k:'wind',raw:'00000KT',say:'wind calm'};
+  if(r<.4){sp=R(1,6);return{k:'wind',raw:`VRB${pad(sp)}KT`,say:`wind variable at ${dg(sp)}`}}
+  sp=R(2,18)}
+ if(o=='gusts')g=sp+R(6,16);
+ if(o=='variable'){const a=R(3,8);vr=`${dd(dir-a*10)}V${dd(dir+a*10)}`;if(Math.random()<.25)g=sp+R(6,16)}
+ return{k:'wind',raw:`${pad(dir,3)}${pad(sp)}${g?'G'+pad(g):''}KT${vr?' '+vr:''}`,say:`wind ${dg(pad(dir,3))} at ${dg(sp)}`+(g?` gusts ${dg(g)}`:'')+(vr?`, wind variable between ${dg(vr.slice(0,3))} and ${dg(vr.slice(4))}`:'')}}
+const VW=['0','1','2','3','4','5','6','7','8','9','10'],VF=['M1/4','1/16','1/8','3/16','1/4','5/16','3/8','1/2','5/8','3/4','7/8'],VX=['1 1/8','1 1/4','1 3/8','1 1/2','1 5/8','1 3/4','1 7/8','2 1/4','2 1/2','2 3/4'];
+function gVis(){const v=P(P([VW,VF,VX]));return{k:'vis',raw:v+'SM',say:'visibility '+VM[v]}}
+const RV=[600,800,1000,1200,1600,1800,2000,2400,3000,3500,4000,5000,5500];
+function rv1(t){const rn=pad(R(1,36)),sd=P(['','L','R','C']),rw=rn+sd,rs=dg(+rn)+(sd?' '+{L:'left',R:'right',C:'center'}[sd]:''),a=P(RV),b=P(RV.filter(x=>x>a).concat(6000));
+ if(t=='exact')return[`R${rw}/${pad(a,4)}FT`,`runway ${rs} R-V-R ${rvf(a)}`];
+ if(t=='var')return[`R${rw}/${pad(a,4)}V${pad(b,4)}FT`,`runway ${rs} R-V-R variable ${rvf(a)} to ${rvf(b)}`];
+ return Math.random()<.5?[`R${rw}/M0600FT`,`runway ${rs} R-V-R less than six hundred`]:[`R${rw}/P6000FT`,`runway ${rs} R-V-R more than six thousand`]}
+function gRvr(o){if(o=='random')o=P(['exact','less/more','variable','multiple runways']);let a=[];
+ if(o=='multiple runways'){for(let i=0,n=R(2,3);i<n;i++){let r;do{r=rv1(P(['exact','var','lm']))}while(a.some(x=>x[0].split('/')[0]==r[0].split('/')[0]));a.push(r)}}
+ else a=[rv1(o=='exact'?'exact':o=='variable'?'var':'lm')];
+ return{k:'rvr',raw:a.map(x=>x[0]).join(' '),say:a.map(x=>x[1]).join(', ')}}
+const SL={tor:['FC','+FC'],ts:['TS','-TSRA','TSRA','+TSRA','TSRAGR','+TSRAGR','VCTS'],pr:['-RA','RA','+RA','-DZ','DZ','-SHRA','SHRA','+SHRA','-SN','SN','+SN','-SHSN','SHSN','-FZRA','FZRA','-FZRAPL','PL','GS','IC','UP','VCSH'],ob:['BR','FG','BCFG','VCFG','HZ','FU','BLSN','BLDU','DU','VA'],ot:['SQ']};
+function gWx(o){if(o=='random')o=P(['one','two','more than two']);const n=o=='one'?1:o=='two'?2:R(3,4),w=wxo(sh(Object.keys(SL)).slice(0,n).map(k=>P(SL[k])));return{k:'wx',raw:w.join(' '),say:w.map(x=>WX[x]).join(', ')}}
+function skG(sk){let first=true,po=false;const o=[];sk.forEach(l=>{const ty=l.t=='CB'?' cumulonimbus':'';
+ if(l.c=='VV'){o.push('indefinite ceiling '+(l.h?hs(l.h):'zero'));return}
+ if(l.s){if(!po){o.push('sky partially obscured');po=true}return}
+ const h=l.h?hs(l.h):'less than five zero';
+ if(l.c=='FEW')o.push('few clouds at '+h+ty);else if(l.c=='SCT')o.push(h+' scattered'+ty);else{o.push((first?'ceiling ':'')+h+' '+CN[l.c]+ty);first=false}});
+ return{k:'sky',raw:sk.map(l=>l.c=='VV'?'VV'+pad(l.h,3):`${l.c}${pad(l.h,3)}${l.t||''}`).join(' '),say:o.join(', ')}}
+function gSky(lo,ex){
+ if(lo=='random')lo=P(['one','two','more than two']);
+ const v=/VV/.test(ex),z=/000/.test(ex),sk=[];
+ let n=lo=='one'?1:lo=='two'?2:R(3,4);n=Math.max(n,(v?1:0)+(z?1:0));
+ const k=n-(v?1:0)-(z?1:0);let c0=0,h=R(2,40);
+ if(z){c0=R(0,Math.min(2,4-k));sk.push({c:COV[c0],h:0,s:pick.has('rmk')&&Math.random()<.5?1:0,t:''})}
+ sh([0,1,2,3].filter(x=>x>=c0)).slice(0,k).sort().forEach(ci=>{sk.push({c:COV[ci],h:rnd(h),t:''});h+=R(8,80)});
+ if(v)sk.push({c:'VV',h:P([0,1,2,3,4,5,6,8,10])});
+ return{g:skG(sk),sk}}
+const NMO={FG:'fog',BR:'mist',FU:'smoke',HZ:'haze',BLSN:'blowing snow',BLDU:'blowing dust',DU:'widespread dust'},AMT={FEW:'one to two-eighths',SCT:'three to four-eighths',BKN:'five to seven-eighths'};
+function obsRmk(l){const ob=P([['FG'],['BR'],['FU'],['HZ'],['BLSN'],['BLDU'],['FG','FU'],['BR','HZ']]);return{k:'rmk',raw:`RMK ${ob.join(' ')} ${l.c}000`,say:`${ob.map(x=>NMO[x]).join(' and ')} obscuring ${AMT[l.c]} of the sky`}}
+function gTemp(o){const T=R(-15,38),Dp=T-R(0,16);if(o=='yes'&&Math.random()<.5)return{k:'temp',raw:tr(T)+'/',say:`temperature ${tv(T)}, dew point missing`};return{k:'temp',raw:`${tr(T)}/${tr(Dp)}`,say:`temperature ${tv(T)}, dew point ${tv(Dp)}`}}
+function applyOpts(){
+ const sv=(k,i)=>$('o_'+k+i).value,put=g=>{cur.g=cur.g.filter(x=>x.k!=g.k).concat([g]).sort((a,b)=>KO.indexOf(a.k)-KO.indexOf(b.k))};
+ if(pick.has('id'))put(gHdr(sv('id',0),sv('id',1),cur.ic,cur.nm));
+ if(pick.has('wind'))put(gWind(sv('wind',0)));
+ if(pick.has('vis'))put(gVis());
+ if(pick.has('rvr'))put(gRvr(sv('rvr',0)));
+ if(pick.has('wx'))put(gWx(sv('wx',0)));
+ if(pick.has('sky')){const r=gSky(sv('sky',0),sv('sky',1));put(r.g);const sf=r.sk.find(l=>l.s);if(sf&&pick.has('rmk'))put(obsRmk(sf))}
+ if(pick.has('temp'))put(gTemp(sv('temp',0)));
+}
 const LN=['Pleasant','Breezy','Gloomy','Stormy','Biblical','Apocalyptic'];
 const LD=['Wind, visibility, a single sky layer, temperature and altimeter. No remarks and nothing to worry about.','Like Pleasant with a few extras: METAR or SPECI, AUTO or COR, the odd gust, a second cloud layer, maybe light rain.','A normal, slightly longer report: several cloud layers, VRB winds, gusts, fog, rain or snow, vertical visibility, zero-height cloud layers, an occasional simple remark, and maybe a missing dew point.','Thunderstorms, variable wind direction, RVR, more remarks and the occasional missing dew point.','Tornadoes, hail, lightning, long remark strings, and any group can go missing.','Physically impossible weather in valid METAR format. Anything goes.'];const LDold=['Wind, visibility, a single sky layer, temperature and altimeter. No remarks and nothing to worry about.','Adds SPECI, AUTO and COR reports, gusts, variable wind, light weather and several cloud layers.','Rain, fog, snow and ice, a few basic remarks, and the occasional missing group.','Thunderstorms, RVR, more remarks and more missing groups.','Tornadoes, hail, lightning and long remark strings. About as bad as it realistically gets.','Physically impossible weather in valid METAR format. Anything goes.'];
 const $=id=>document.getElementById(id);
@@ -239,12 +296,16 @@ function render(){
 function next(){
  if('speechSynthesis' in window)speechSynthesis.cancel();
  $('shw').checked=false;
- let t=0;do{cur=gen(level||R(1,5))}while(pick.size&&![...pick].every(k=>cur.g.some(x=>x.k==k&&x.raw))&&++t<400);
+ let t=0;do{cur=gen(level||R(1,5));if(!level)applyOpts()}while(pick.size&&![...pick].every(k=>cur.g.some(x=>x.k==k&&x.raw))&&++t<400);
  render();
 }
-function mark(){[...$('lv').children].forEach((c,i)=>c.setAttribute('aria-pressed',level==i+1));$('ld').textContent=level?LD[level-1]:'Practicing only the selected sections, at random difficulty.'}
-LN.forEach((nm,i)=>{const n=i+1,b=document.createElement('button');b.textContent=`${n} ${nm}`;b.setAttribute('aria-pressed',n==1);b.onclick=()=>{level=last=n;pick.clear();KEYS.forEach(([k])=>$('s_'+k).checked=false);mark();next()};$('lv').append(b)});
-KEYS.forEach(([k,l])=>{const lb=document.createElement('label'),c=document.createElement('input');c.type='checkbox';c.id='s_'+k;c.onchange=()=>{c.checked?pick.add(k):pick.delete(k);level=pick.size?0:last;mark();next()};lb.append(c,l);$('sec').append(lb)});
+function mark(){[...$('lv').children].forEach((c,i)=>c.setAttribute('aria-pressed',level==i+1));$('ld').textContent=level?LD[level-1]:'Practicing only the selected sections, using the options chosen for each.'}
+LN.forEach((nm,i)=>{const n=i+1,b=document.createElement('button');b.textContent=`${n} ${nm}`;b.setAttribute('aria-pressed',n==1);b.onclick=()=>{level=last=n;pick.clear();KEYS.forEach(([k])=>$('s_'+k).checked=false);document.querySelectorAll('.opt').forEach(e=>e.hidden=true);mark();next()};$('lv').append(b)});
+const OPTS={id:[['Type',['random','METAR','SPECI']],['Modifier',['random','AUTO','COR','none']]],wind:[['',['random','wind only','gusts','variable']]],rvr:[['',['random','exact','less/more','variable','multiple runways']]],wx:[['Groups',['random','one','two','more than two']]],sky:[['Layers',['random','one','two','more than two']],['Include',['neither','VV','000','VV and 000']]],temp:[['Missing dew point',['no','yes']]]};
+KEYS.forEach(([k,l])=>{const row=document.createElement('div'),lb=document.createElement('label'),c=document.createElement('input'),op=document.createElement('span');row.className='sr';op.className='opt';op.hidden=true;c.type='checkbox';c.id='s_'+k;
+ (OPTS[k]||[]).forEach(([t,vs],i)=>{const sl=document.createElement('select');sl.id='o_'+k+i;sl.setAttribute('aria-label',l+(t?' '+t:''));vs.forEach(v=>sl.add(new Option(v,v)));sl.onchange=next;if(t){const x=document.createElement('label');x.append(t+': ',sl);op.append(x)}else op.append(sl)});
+ c.onchange=()=>{c.checked?pick.add(k):pick.delete(k);op.hidden=!c.checked;level=pick.size?0:last;mark();next()};
+ lb.append(c,l);row.append(lb,op);$('sec').append(row)});
 mark();
 $('new').onclick=next;$('shw').onchange=render;$('col').onchange=render;
 const spk=$('spk');
